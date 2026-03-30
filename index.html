@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu QR Code</title>
+    <script src="https://unpkg.com/easyqrcodejs/dist/easy.qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            background-color: var(--surface);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            width: 100%;
+            max-width: 900px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        h1 {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"],
+        input[type="url"],
+        input[type="email"],
+        input[type="password"],
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .color-pickers {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .color-pickers input[type="color"] {
+            width: 100%;
+            height: 40px;
+            padding: 2px;
+            cursor: pointer;
+        }
+
+        .dynamic-field { display: none; }
+        .dynamic-field.active { display: block; }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            width: 100%;
+            transition: background-color 0.2s;
+            margin-bottom: 0.5rem;
+        }
+
+        button:hover { background-color: #1d4ed8; }
+        button.secondary { background-color: #475569; }
+        button.secondary:hover { background-color: #334155; }
+
+        .preview-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            border-left: 1px solid var(--border);
+            padding-left: 2rem;
+        }
+
+        #qrcode-canvas {
+            margin: 1.5rem 0;
+            padding: 1rem;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            min-height: 256px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+            .preview-section {
+                border-left: none;
+                border-top: 1px solid var(--border);
+                padding-left: 0;
+                padding-top: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Meu QR Code</h1>
+
+    <div class="controls-section">
+        <div class="form-group">
+            <label for="qr-type">Tipo de QR Code</label>
+            <select id="qr-type" onchange="toggleFields()">
+                <option value="url">Link / Redes Sociais</option>
+                <option value="email">E-mail</option>
+                <option value="wifi">Rede Wi-Fi</option>
+                <option value="pix">PIX (Chave)</option>
+            </select>
+        </div>
+
+        <div id="field-url" class="form-group dynamic-field active">
+            <label>URL (Site, Instagram, LinkedIn, etc.)</label>
+            <input type="url" id="input-url" placeholder="https://exemplo.com">
+        </div>
+
+        <div id="field-email" class="form-group dynamic-field">
+            <label>Endereço de E-mail</label>
+            <input type="email" id="input-email" placeholder="contato@exemplo.com">
+            <label style="margin-top: 0.5rem;">Assunto</label>
+            <input type="text" id="input-email-sub" placeholder="Assunto do e-mail">
+        </div>
+
+        <div id="field-wifi" class="form-group dynamic-field">
+            <label>Nome da Rede (SSID)</label>
+            <input type="text" id="input-wifi-ssid" placeholder="Minha Rede WiFi">
+            <label style="margin-top: 0.5rem;">Senha</label>
+            <input type="password" id="input-wifi-pass" placeholder="Senha da rede">
+            <label style="margin-top: 0.5rem;">Tipo de Segurança</label>
+            <select id="input-wifi-type">
+                <option value="WPA">WPA/WPA2</option>
+                <option value="WEP">WEP</option>
+                <option value="nopass">Sem Senha</option>
+            </select>
+        </div>
+
+        <div id="field-pix" class="form-group dynamic-field">
+            <label>Sua Chave PIX</label>
+            <input type="text" id="input-pix-key" placeholder="CPF, E-mail ou Telefone">
+            <label style="margin-top: 0.5rem;">Nome do Recebedor</label>
+            <input type="text" id="input-pix-name" placeholder="Ex: João Silva">
+            <label style="margin-top: 0.5rem;">Cidade</label>
+            <input type="text" id="input-pix-city" placeholder="Ex: São Paulo">
+        </div>
+
+        <div class="form-group">
+            <label>Formato do QR Code</label>
+            <select id="qr-format">
+                <option value="square">Padrão (Quadrados)</option>
+                <option value="dots">Arredondado (Pontos)</option>
+            </select>
+        </div>
+
+        <div class="form-group color-pickers">
+            <div style="width: 100%;">
+                <label>Cor do QR Code</label>
+                <input type="color" id="color-dark" value="#000000">
+            </div>
+            <div style="width: 100%;">
+                <label>Cor de Fundo</label>
+                <input type="color" id="color-light" value="#ffffff">
+            </div>
+        </div>
+
+        <button onclick="generateQR()">Gerar QR Code</button>
+    </div>
+
+    <div class="preview-section">
+        <h3>Pré-visualização</h3>
+        <div id="qrcode-canvas">
+            <span style="color: #94a3b8;">O QR Code aparecerá aqui</span>
+        </div>
+
+        <div class="actions">
+            <button class="secondary" onclick="downloadPDF()">📄 Baixar em PDF</button>
+            <button class="secondary" onclick="printQR()">🖨️ Imprimir</button>
+            <button class="secondary" onclick="shareQR()">🔗 Compartilhar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let qrcodeObj = null;
+
+    function toggleFields() {
+        const type = document.getElementById('qr-type').value;
+        document.querySelectorAll('.dynamic-field').forEach(el => el.classList.remove('active'));
+        const field = document.getElementById(`field-${type}`);
+        if(field) field.classList.add('active');
+    }
+
+    // Lógica PIX (BR Code)
+    function buildPixPayload(key, name, city) {
+        const format = (id, val) => id + val.length.toString().padStart(2, '0') + val;
+        const payloadKey = format('00', 'br.gov.bcb.pix') + format('01', key.trim());
+        const payload = "000201" + format('26', payloadKey) + "5204000053039865802BR" + 
+                        format('59', name.trim().substring(0,25)) + 
+                        format('60', city.trim().substring(0,15)) + 
+                        "62070503***6304";
+        return payload + crc16(payload);
+    }
+
+    function crc16(str) {
+        let crc = 0xFFFF;
+        for (let c = 0; c < str.length; c++) {
+            crc ^= str.charCodeAt(c) << 8;
+            for (let i = 0; i < 8; i++) {
+                crc = (crc & 0x8000) ? (crc << 1) ^ 0x1021 : crc << 1;
+            }
+        }
+        return (crc & 0xFFFF).toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function getQRData() {
+        const type = document.getElementById('qr-type').value;
+        if (type === 'url') return document.getElementById('input-url').value;
+        if (type === 'email') return `mailto:${document.getElementById('input-email').value}?subject=${encodeURIComponent(document.getElementById('input-email-sub').value)}`;
+        if (type === 'wifi') return `WIFI:T:${document.getElementById('input-wifi-type').value};S:${document.getElementById('input-wifi-ssid').value};P:${document.getElementById('input-wifi-pass').value};;`;
+        if (type === 'pix') return buildPixPayload(document.getElementById('input-pix-key').value, document.getElementById('input-pix-name').value, document.getElementById('input-pix-city').value);
+        return "";
+    }
+
+    function generateQR() {
+        const data = getQRData();
+        const container = document.getElementById('qrcode-canvas');
+        if (!data) { alert("Preencha os campos corretamente!"); return; }
+
+        container.innerHTML = "";
+        qrcodeObj = new QRCode(container, {
+            text: data,
+            width: 256,
+            height: 256,
+            colorDark: document.getElementById('color-dark').value,
+            colorLight: document.getElementById('color-light').value,
+            dotScale: document.getElementById('qr-format').value === 'dots' ? 0.4 : 1,
+            quietZone: 15
+        });
+    }
+
+    function downloadPDF() {
+        const canvas = document.querySelector('#qrcode-canvas canvas');
+        if (!canvas) return alert("Gere o QR Code primeiro!");
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jspdf.jsPDF();
+        pdf.text("Meu QR Code", 105, 20, null, null, "center");
+        pdf.addImage(imgData, 'PNG', 55, 40, 100, 100);
+        pdf.save("qrcode.pdf");
+    }
+
+    function printQR() {
+        const canvas = document.querySelector('#qrcode-canvas canvas');
+        if (!canvas) return alert("Gere o QR Code primeiro!");
+        
+        const imgData = canvas.toDataURL('image/png');
+        const pWin = window.open('', '_blank');
+        
+        // Método 100% seguro de injeção direta:
+        pWin.document.body.style.display = 'flex';
+        pWin.document.body.style.justifyContent = 'center';
+        pWin.document.body.style.alignItems = 'center';
+        pWin.document.body.style.height = '100vh';
+        pWin.document.body.innerHTML = '<img src="' + imgData + '" style="width:300px;height:300px;">';
+        
+        pWin.focus();
+        setTimeout(() => { pWin.print(); pWin.close(); }, 500);
+    }
+
+    async function shareQR() {
+        const canvas = document.querySelector('#qrcode-canvas canvas');
+        if (!canvas) return alert("Gere o QR Code primeiro!");
+        canvas.toBlob(async (blob) => {
+            const file = new File([blob], 'qr.png', { type: 'image/png' });
+            if (navigator.share) {
+                try { await navigator.share({ title: 'Meu QR Code', files: [file] }); } catch (e) {}
+            } else { alert('Seu navegador não suporta compartilhamento direto.'); }
+        });
+    }
+</script>
+
+</body>
+</html>
